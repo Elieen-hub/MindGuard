@@ -23,6 +23,7 @@ NEMO_CALL_TIMEOUT = 10
 # 全局 Rails 实例
 _nemo_rails = None
 _nemo_available = False
+_nemo_failed = False
 _api_key = None
 
 # ============================================
@@ -101,9 +102,10 @@ def init_nemo_rails(api_key: str) -> bool:
 
     返回: True 表示初始化成功，False 表示不可用
     """
-    global _nemo_rails, _nemo_available, _api_key
+    global _nemo_rails, _nemo_available, _nemo_failed, _api_key
 
     _api_key = api_key
+    _nemo_failed = False
 
     if not api_key:
         logger.warning("DASHSCOPE_API_KEY 未配置，跳过 NeMo Guardrails 初始化")
@@ -209,6 +211,7 @@ def nemo_check(user_input: str) -> dict:
         # 第二层异常时默认放行，避免影响正常用户
         # 可能的原因: API 超时、模型不可用、网络问题等
         logger.warning(f"NeMo Guardrails 流执行异常（已放行）: {e}")
+        _nemo_failed = True
         return {
             'score': 0,
             'blocked': False,
@@ -219,4 +222,4 @@ def nemo_check(user_input: str) -> dict:
 
 def is_nemo_available() -> bool:
     """检查 NeMo Guardrails 第二层是否可用"""
-    return _nemo_available
+    return _nemo_available and not _nemo_failed
