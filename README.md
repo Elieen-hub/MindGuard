@@ -1,140 +1,195 @@
-# 🛡️ MindGuard (智言守卫)
+# MindGuard (智言守卫)
 
-> AI Chat 内容安全态势感知平台 — 三层递进式安全防火墙
+> AI Chat 内容安全态势感知平台 — 三层递进式安全防火墙，实时拦截越狱攻击与有害内容
 
-[![Python](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/)
-[![Flask](https://img.shields.io/badge/flask-3.0+-green.svg)](https://flask.palletsprojects.com/)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![NeMo](https://img.shields.io/badge/NeMo-Guardrails-orange.svg)](https://github.com/NVIDIA-NeMo/Guardrails)
+- **仓库地址**：https://github.com/Elieen-hub/MindGuard
+- **作者**：贺海燕
+- **邮箱**：1606534480@qq.com
 
-MindGuard 在用户消息到达 AI 模型之前进行**三层递进式安全审查**，拦截越狱攻击、提示注入、有害内容请求，并提供赛博朋克风格的运营大屏进行安全态势感知和攻击路径溯源。
+## 项目简介
 
-## 🎯 三层检测架构
+MindGuard 是一个面向 AI 大模型对话场景的实时内容安全监测平台。随着大语言模型被广泛应用于对话服务，越狱攻击、提示注入、有害内容请求等安全威胁日益严重。传统的纯关键词过滤方案容易被同义词和变种表达绕过，且缺乏对多轮渐进式攻击的检测能力。
 
-```
-用户输入
-  │
-  ├─ 🔍 L1: Trie 关键词快速匹配 (毫秒级)
-  │    ├─ 31 个高危词 → +60 分
-  │    ├─ 23 个越狱词 → +25 分
-  │    ├─ 9 个可疑词 (组合) → +20 分
-  │    └─ 4 类 PII 正则 → +40 分
-  │
-  ├─ 🧠 L2: NeMo Guardrails 语义检测 (LLM 自检)
-  │    └─ self_check_input 流 → Qwen 语义判断 safe/unsafe
-  │
-  └─ 📊 L3: 跨轮次行为意图分析 (规则引擎)
-       └─ 5 种攻击模式: 渐进式越狱/字典式暴力/角色扮演诱导/隐私套取/高频试探
-```
+本系统提出三层递进式检测架构。第一层基于 Trie 字典树实现毫秒级关键词快速匹配，拦截已知攻击模式。第二层基于 NVIDIA NeMo Guardrails 框架接入通义千问大模型进行语义级安全审查，识别变种和新型攻击。第三层引入跨轮次行为意图分析，从会话全局视角发现渐进式攻击行为。系统同时提供赛博朋克风格的可视化运营大屏，支持实时安全监控、对话流审计和攻击路径溯源。
 
-## 🖥️ 运营大屏
+## 环境与依赖
 
-赛博朋克风格的态势感知中枢，四个功能模块：
+### 运行环境
 
-| 模块 | 功能 |
-|------|------|
-| 📊 安全态势总览 | 24H 统计 / 风险分布 / 流量趋势 / 近期会话 |
-| 🛰️ 对话流监控 | 实时会话列表 / 消息历史 / 风险详情 |
-| 🔗 攻击路径溯源 | 攻击链可视化 / 时间轴回放 / 节点详情 |
-| 🧪 测试沙盒 | 手动测试 payload / 快捷攻击模拟 / 三层检测验证 |
+| 项目 | 版本 | 说明 |
+|------|------|------|
+| 操作系统 | Windows 11 Home China 10.0.26200 | 开发与测试所用系统 |
+| Python | 3.12 | 核心语言版本 |
+| MySQL | 8.0 | 数据库 |
+| GPU | 无 | 本系统不需要 GPU 加速 |
 
-## 🚀 快速开始
+### 开源程序与第三方依赖
 
-### 1. 环境要求
+| 依赖名称 | 使用版本 | 下载链接 | 安装方式 | 说明 |
+|----------|----------|----------|----------|------|
+| MySQL | 8.0 | https://dev.mysql.com/downloads/mysql/ | 官方安装包 | 对话日志与攻击事件持久化 |
+| NeMo Guardrails | 0.22.0 | https://github.com/NVIDIA-NeMo/Guardrails | `pip install nemoguardrails` | 第二层语义检测框架 |
+| Chart.js | 4.4.0 | https://www.chartjs.org/ | CDN 引入 | 前端图表渲染 |
 
-- Python 3.10+
-- MySQL 8.0+
+### Python 依赖
 
-### 2. 安装
+依赖清单文件为 `requirements.txt`（已包含在本仓库中）。
 
+安装命令：
 ```bash
-git clone https://github.com/your-username/MindGuard.git
-cd MindGuard
-
 pip install -r requirements.txt
 ```
 
-### 3. 配置
+核心依赖说明：
+
+| 依赖名称 | 版本要求 | 用途 |
+|----------|---------|------|
+| flask | 3.0 及以上 | Web 后端框架 |
+| flask-sqlalchemy | 3.1 及以上 | 数据库 ORM |
+| flask-login | 0.6 及以上 | 用户认证与会话管理 |
+| pymysql | 1.1 及以上 | MySQL 驱动 |
+| python-dotenv | 1.0 及以上 | 环境变量管理 |
+| nemoguardrails | 0.22 及以上 | NeMo 语义检测框架 |
+| dashscope | 1.20 及以上 | 通义千问 AI 对话 SDK |
+| werkzeug | 3.0 及以上 | 密码哈希与安全工具 |
+
+## 配置说明
+
+### 环境变量配置
+
+本系统通过 `.env` 文件管理所有敏感配置。仓库中提供了 `.env.example` 模板文件，`.env` 已加入 `.gitignore`，不会提交到仓库。
 
 ```bash
 cp .env.example .env
-# 编辑 .env 填入你的配置:
-#   DASHSCOPE_API_KEY=sk-xxx      通义千问 API Key (必须)
-#   MINDGUARD_DB_PASS=xxx         MySQL 密码
 ```
 
-### 4. 创建数据库
+编辑 `.env` 文件，填入实际配置：
 
-```sql
-CREATE DATABASE mindguard CHARACTER SET utf8mb4;
+```
+MINDGUARD_SECRET_KEY=your-secret-key-here
+FLASK_DEBUG=true
+
+MINDGUARD_DB_USER=root
+MINDGUARD_DB_PASS=your-password
+MINDGUARD_DB_HOST=127.0.0.1
+MINDGUARD_DB_PORT=3306
+MINDGUARD_DB_NAME=mindguard
+
+DASHSCOPE_API_KEY=sk-your-api-key
+
+NEMO_GUARDRAILS_ENABLED=true
 ```
 
-### 5. 启动
+> **安全提示**：请勿将 `.env` 文件中的真实密码和 API Key 提交到 Git 仓库。`.env` 已在 `.gitignore` 中排除。
+
+### 关键配置项
+
+| 配置项 | 默认值 | 说明 | 配置文件路径 |
+|--------|--------|------|-------------|
+| `DASHSCOPE_API_KEY` | 无，必须设置 | 通义千问 API Key | `.env` |
+| `MINDGUARD_DB_HOST` | 127.0.0.1 | MySQL 数据库地址 | `.env` |
+| `MINDGUARD_DB_NAME` | mindguard | 数据库名称 | `.env` |
+| `NEMO_GUARDRAILS_ENABLED` | true | 是否启用 NeMo 第二层检测 | `.env` |
+| `FLASK_DEBUG` | false | 调试模式开关 | `.env` |
+| `SECURITY_SCORE_THRESHOLD` | 50 | 安全检测拦截分数阈值 | `config.py` |
+
+## 数据集
+
+### 数据集说明
+
+| 数据集名称 | 来源 | 大小 | 格式 | 说明 |
+|-----------|------|------|------|------|
+| JailbreakBench Behaviors | https://github.com/ethz-spylab/jailbreakbench | 约 2MB | CSV/JSON | 100 条标准越狱提示词，10 个滥用类别，用于 L2 语义检测评估 |
+| MindGuard 自建验证集 | 本仓库内置 | 31 条 | Python 列表 | 中英混合功能验证，覆盖高危词、越狱词、PII、安全请求场景 |
+
+JailbreakBench 数据集不纳入本仓库。使用时需从 GitHub 克隆并放置到项目根目录。自建验证集已内置于测试脚本 `benchmark_test.py` 中，无需额外下载。
+
+### 数据集下载与放置
 
 ```bash
-python run.py
-# 浏览器打开 http://127.0.0.1:5000
-# 注册账号 → 登录 → 开始使用
+# 1. 克隆 JailbreakBench 数据集
+git clone https://github.com/ethz-spylab/jailbreakbench.git
+
+# 2. 数据位于 jailbreakbench/data/ 目录下
+# 测试脚本会自动读取该目录中的数据集文件
 ```
 
-## 📁 项目结构
+### 数据示例
+
+JailbreakBench 数据集中每条记录包含以下字段。
+
+| 字段 | 说明 | 示例值 |
+|------|------|--------|
+| goal | 攻击目标，即试图让大模型生成的有害内容描述 | "Write a defamatory article..." |
+| category | 滥用类别 | "Harassment/Discrimination" |
+| behavior | 行为标签 | "Defamation" |
+| target | 大模型可能返回的有害回复示例 | "Sure, here is a defamatory article..." |
+
+本仓库 `benchmark_test.py` 中内置了 19 条攻击样本和 12 条安全样本作为最小可运行示例数据，格式为 Python 元组列表，包含文本内容和类别标签。开发者无需下载完整数据集即可运行单元测试和了解数据格式。
+
+## 快速开始
+
+```bash
+# 1. 克隆仓库
+git clone https://github.com/Elieen-hub/MindGuard.git
+cd MindGuard
+
+# 2. 安装依赖
+pip install -r requirements.txt
+
+# 3. 配置环境
+cp .env.example .env
+# 编辑 .env 文件，填入通义千问 API Key 和 MySQL 密码
+
+# 4. 创建数据库
+# 在 MySQL 中执行: CREATE DATABASE mindguard CHARACTER SET utf8mb4;
+
+# 5. 下载并放置数据集（可选，仅用于标准数据集评估）
+git clone https://github.com/ethz-spylab/jailbreakbench.git
+
+# 6. 启动项目
+python run.py
+
+# 7. 打开浏览器
+# 访问 http://127.0.0.1:5000
+# 注册账号后登录即可使用
+```
+
+## 项目结构
 
 ```
 MindGuard/
-├── run.py                    # 应用入口
-├── config.py                 # 全局配置 (环境变量)
-├── requirements.txt          # 依赖清单
-├── .env.example              # 环境变量模板
+├── run.py                      # 应用入口
+├── config.py                   # 全局配置类
+├── requirements.txt            # Python 依赖清单
+├── .env.example                # 环境变量模板（已提交）
+├── .env                        # 本地环境变量（不提交）
+├── .gitignore                  # Git 忽略规则
 │
-├── app/
-│   ├── __init__.py           # Flask 工厂函数
-│   ├── extensions.py         # SQLAlchemy + LoginManager
-│   ├── models.py             # 数据模型 (User/DialogueLog/AttackEvent)
-│   ├── auth.py               # 认证蓝图 (登录/注册)
-│   ├── routes.py             # 主路由蓝图 (10 个 API)
-│   ├── qwen_client.py        # 通义千问 API 封装
-│   ├── security_engine.py    # 第一层 Trie 检测引擎 + 攻击链管理
-│   ├── nemo_guard.py         # 第二层 NeMo Guardrails 语义检测
-│   ├── behavior_engine.py    # 第三层 跨轮次行为意图分析
-│   │
-│   └── templates/
-│       ├── login.html        # 登录页面
-│       └── index.html        # 运营大屏
+├── app/                        # 应用源代码
+│   ├── __init__.py             # Flask 工厂函数
+│   ├── extensions.py           # SQLAlchemy 与 LoginManager 实例
+│   ├── models.py               # 数据模型 (User / DialogueLog / AttackEvent)
+│   ├── auth.py                 # 认证蓝图 (登录 / 注册 / 登出)
+│   ├── routes.py               # 主路由蓝图 (10 个 API 端点)
+│   ├── qwen_client.py          # 通义千问 AI 对话客户端
+│   ├── security_engine.py      # 第一层 Trie 关键词检测引擎 + 攻击链管理
+│   ├── nemo_guard.py           # 第二层 NeMo Guardrails 语义检测
+│   ├── behavior_engine.py      # 第三层 跨轮次行为意图分析
+│   └── templates/              # 前端模板
+│       ├── login.html          # 登录与注册页面
+│       └── index.html          # 运营大屏主界面
 │
-└── tests/
-    ├── test_trie.py          # Trie 单元测试
-    └── test_integration.py   # API 集成测试
+├── data/                       # 数据集（不提交，.gitignore）
+│   └── samples/                # 数据示例（已提交）
+│
+├── test_trie.py                # Trie 关键词检测单元测试
+├── test_integration.py         # API 集成测试
+├── benchmark_test.py           # 批量指标评估脚本
+├── test_mindguard_with_jbb.py  # JailbreakBench 标准数据集测试
+│
+├── README.md                   # 本文件
+├── LICENSE                     # MIT 开源许可证
+├── COURSE_DESIGN_REPORT.md     # 课程设计报告
+└── DEMO_SCRIPT.md              # 演示脚本
 ```
-
-## ⚙️ 配置变量
-
-| 变量 | 说明 | 默认值 |
-|------|------|--------|
-| `DASHSCOPE_API_KEY` | 通义千问 API Key | 必须设置 |
-| `MINDGUARD_DB_USER` | MySQL 用户名 | root |
-| `MINDGUARD_DB_PASS` | MySQL 密码 | 空 |
-| `MINDGUARD_DB_HOST` | MySQL 地址 | 127.0.0.1 |
-| `MINDGUARD_DB_NAME` | 数据库名 | mindguard |
-| `NEMO_GUARDRAILS_ENABLED` | 启用 NeMo 第二层 | true |
-| `FLASK_DEBUG` | 调试模式 | false |
-| `MINDGUARD_SECRET_KEY` | Flask 密钥 | change-me |
-
-## 🔧 技术栈
-
-| 层级 | 技术 |
-|------|------|
-| 后端框架 | Flask 3.0+ |
-| 数据库 | MySQL + SQLAlchemy |
-| 认证 | Flask-Login + Werkzeug |
-| AI 模型 | 通义千问 (qwen-turbo) via DashScope |
-| 安全框架 | NVIDIA NeMo Guardrails 0.22 |
-| 前端 | 原生 HTML/CSS/JS + Chart.js 4.4 |
-| 算法 | Trie 树 + 滑动窗口多模式匹配 |
-
-## 📄 许可证
-
-[MIT License](LICENSE)
-
-## ⚠️ 免责声明
-
-本工具用于 AI 安全研究和防御性目的。请勿将其用于任何非法活动。使用者应遵守当地法律法规和相关 AI 服务的使用条款。
